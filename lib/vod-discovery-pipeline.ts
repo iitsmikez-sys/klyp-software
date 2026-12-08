@@ -17,6 +17,7 @@ import { verifyVodDuration } from './vod-duration';
 import { withSourceWorkLock } from './analysis-work-lock';
 import { availableCachedClips, createResultCache, resultCacheKey } from './analysis-result-cache';
 import { reviewClipBatch } from './clip-boundaries';
+import { deliverableClips } from './clip-rescue';
 import { validateFinalistVisuals } from './vision-validation';
 import { anthropicCreditGate } from './anthropic-credit';
 import { DEFAULT_CONTENT_TYPE, clipSchemaForContentType, type ContentType, type TimedWord } from './clips';
@@ -169,7 +170,7 @@ async function runDiscoveryPipelineUnlocked(opts: DiscoveryOptions): Promise<Pip
   if (readyPool === null) {
     const review = reviewClipBatch(validated.map(item => item.data!), words, vodSeconds);
     boundaryFlags.push(...review.flagged);
-    readyPool = await validateFinalistVisuals(review.ready.filter(clip => clipInsideObservedCoverage(clip, windows)), opts.uploadedPath ?? opts.url,
+    readyPool = await validateFinalistVisuals(deliverableClips(review, words, vodSeconds).filter(clip => clipInsideObservedCoverage(clip, windows)), opts.uploadedPath ?? opts.url,
       opts.workDir, !!opts.uploadedPath, runId);
     await visualCache.save(readyPool);
   }
@@ -200,14 +201,14 @@ async function runDiscoveryPipelineUnlocked(opts: DiscoveryOptions): Promise<Pip
     if (nextReady === null) {
       const nextReview = reviewClipBatch(nextValidated.map(item => item.data!), words, vodSeconds);
       boundaryFlags.push(...nextReview.flagged);
-      nextReady = await validateFinalistVisuals(nextReview.ready.filter(clip => clipInsideObservedCoverage(clip, windows)), opts.uploadedPath ?? opts.url,
+      nextReady = await validateFinalistVisuals(deliverableClips(nextReview, words, vodSeconds).filter(clip => clipInsideObservedCoverage(clip, windows)), opts.uploadedPath ?? opts.url,
         opts.workDir, !!opts.uploadedPath, runId);
       await nextVisualCache.save(nextReady);
     }
     clips = availableCachedClips(nextReady, opts.priorWindows ?? [], opts.clipCount, windows);
   }
   for (const item of boundaryFlags) {
-    console.warn(`[discovery] clip ${item.clip.start_seconds}-${item.clip.end_seconds} needs boundary review: ${item.flags.join(', ')}`);
+    console.warn(`[discovery] clip ${item.clip.start_seconds}-${item.clip.end_seconds} had its cut checked: ${item.flags.join(', ')}`);
   }
   visualDone({ windows: Math.min(2, clips.length) });
   const result = { clips: clips.map(clip => ({ ...clip, words: words.filter(word =>
