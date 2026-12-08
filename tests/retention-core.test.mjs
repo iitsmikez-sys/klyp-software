@@ -382,8 +382,9 @@ test("reconcile: a paused subscriber whose paid period has ended is moved to Fre
       const f = [];
       const q = {
         update(ch) { q.ch = ch; return q; }, select() { return q; }, eq(c, v) { f.push([c, v]); return q; },
+        neq(c, v) { f.push([c, v, true]); return q; },
         then(res, rej) { return Promise.resolve().then(() => {
-          const hit = f.every(([c, v]) => profile[c] === v);
+          const hit = f.every(([c, v, not]) => (profile[c] === v) !== !!not);
           if (hit) Object.assign(profile, q.ch);
           return { data: hit ? [{ id: USER }] : [], error: null };
         }).then(res, rej); },

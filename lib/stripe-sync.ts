@@ -20,6 +20,7 @@
  */
 import { SPARKS_ALLOWANCE } from "./tier.ts";
 import { TRIAL_PRICE_CENTS } from "./pro-trial.ts";
+import { tierForSubscription } from "./lite.ts";
 
 type IdOrObject = string | { id: string } | null | undefined;
 
@@ -34,6 +35,7 @@ export type SubscriptionLike = {
   id: string;
   status: string;
   customer: IdOrObject;
+  metadata?: Record<string, string> | null;
   latest_invoice?: InvoiceLike | string | null;
   /** Set while the subscriber has paused billing (Klyp's pause offer). */
   pause_collection?: { behavior: string } | null;
@@ -67,7 +69,7 @@ async function downgradePausedIfCurrent(admin: SyncAdmin, userId: string, subscr
     .select("id")
     .eq("stripe_subscription_id", subscriptionId)
     .eq("id", userId)
-    .eq("tier", "pro");
+    .neq("tier", "free");
   if (error) throw new Error(`Supabase profile update failed: ${error.message}`);
   return Array.isArray(data) && data.length > 0;
 }
@@ -77,12 +79,12 @@ export type SyncOutcome = {
   action: "granted" | "already_granted" | "revoked" | "unchanged";
 };
 
-async function grantFirstOrCycleInvoice(admin: SyncAdmin, userId: string, customerId: string | undefined, subscriptionId: string, invoiceId: string): Promise<"granted" | "already_granted"> {
+async function grantFirstOrCycleInvoice(admin: SyncAdmin, userId: string, customerId: string | undefined, subscriptionId: string, invoiceId: string, tier: "lite" | "pro"): Promise<"granted" | "already_granted"> {
   const { error } = await admin.rpc("grant_tier_sparks", {
     p_user_id: userId,
     p_match_customer_id: null,
-    p_tier: "pro",
-    p_balance: SPARKS_ALLOWANCE.pro,
+    p_tier: tier,
+    p_balance: SPARKS_ALLOWANCE[tier],
     p_reset_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
     p_event_id: invoiceId,
     p_reason: "invoice_grant",
@@ -134,14 +136,16 @@ export async function syncUserFromStripe(opts: {
       }
       const invoice = typeof sub.latest_invoice === "object" ? sub.latest_invoice : null;
       const eligible = invoice && invoice.status === "paid" &&
-        (invoice.billing_reason === "subscription_create" || invoice.billing_reason === "subscription_cycle");
+        (invoice.billing_reason === "subscription_create" || invoice.billing_reason === "subscription_cycle" ||
+          // A paid move up from Lite, in case its webhook never arrived.
+          (invoice.billing_reason === "subscription_update" && sub.metadata?.plan_change === "upgrade" && (invoice.amount_paid ?? 0) > 0));
       // The first invoice of the $3 pass (trialing, $3 paid) is the webhook's to grant: it gives the 250 Sparks and runs the one-per-card check. Granting a full month here would skip both.
       const passStart = sub.status === "trialing" && invoice?.billing_reason === "subscription_create" && invoice?.amount_paid === TRIAL_PRICE_CENTS;
       if (!eligible || passStart) {
         outcomes.push({ subscriptionId: sub.id, action: "unchanged" });
         continue;
       }
-      const action = await grantFirstOrCycleInvoice(admin, userId, idOf(sub.customer), sub.id, invoice.id);
+      const action = await grantFirstOrCycleInvoice(admin, userId, idOf(sub.customer), sub.id, invoice.id, tierForSubscription(sub));
       // Keep the billing interval right too (a yearly subscriber is refilled monthly by a daily job).
       const interval = sub.items?.data[0]?.price?.recurring?.interval === "year" ? "year" : "month";
       const { error: intervalError } = await admin.from("profiles").update({ billing_interval: interval }).eq("stripe_subscription_id", sub.id);
@@ -178,7 +182,7 @@ export async function reconcileStuckPro(opts: {
   const { data, error } = await opts.admin
     .from("profiles")
     .select("id, stripe_customer_id")
-    .eq("tier", "pro")
+    .neq("tier", "free")
     .not("stripe_subscription_id", "is", null)
     .lt("sparks_reset_at", cutoff)
     .limit(opts.limit ?? 200);

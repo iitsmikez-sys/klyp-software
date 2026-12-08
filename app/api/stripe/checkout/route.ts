@@ -16,6 +16,7 @@ import { OFFER_COOKIE, offerCookieActive, offerPriceCents } from "@/lib/offer-co
 import { ensureFirstMonthCoupon, firstMonthOfferAvailable, isNewCustomer, FIRST_MONTH_PRICE_CENTS } from "@/lib/first-month-offer";
 import { TRIAL_DAYS, TRIAL_PRICE_CENTS, TRIAL_SPARKS, emailTrialKey, proTrialOffered, trialMode } from "@/lib/pro-trial";
 import { trialKeysUsedByOthers } from "@/lib/trial-uses";
+import { LITE_PRICE_CENTS, liteEnabled } from "@/lib/lite";
 
 export const runtime = "nodejs";
 
@@ -71,11 +72,14 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
-  const body = (await req.json().catch(() => ({}))) as { interval?: unknown };
-  const interval = body?.interval === "year" ? "year" : "month";
+  const body = (await req.json().catch(() => ({}))) as { interval?: unknown; plan?: unknown };
+  // Lite is monthly only, and has none of the Pro offers (the pass and the coupons are priced against $28).
+  const lite = body?.plan === "lite";
+  if (lite && !liteEnabled()) return NextResponse.json({ error: "Lite is not available yet." }, { status: 400 });
+  const interval = !lite && body?.interval === "year" ? "year" : "month";
   const yearly = interval === "year";
-  const configuredPrice = yearly ? process.env.STRIPE_PRICE_PRO_YEARLY : process.env.STRIPE_PRICE_PRO;
-  const advertisedCents = yearly ? PRO_YEARLY_PRICE_CENTS : PRO_PRICE_CENTS;
+  const configuredPrice = lite ? process.env.STRIPE_PRICE_LITE : yearly ? process.env.STRIPE_PRICE_PRO_YEARLY : process.env.STRIPE_PRICE_PRO;
+  const advertisedCents = lite ? LITE_PRICE_CENTS : yearly ? PRO_YEARLY_PRICE_CENTS : PRO_PRICE_CENTS;
   const origin = req.nextUrl.origin;
   try {
     const stripe = getStripe();
@@ -92,12 +96,12 @@ export async function POST(req: NextRequest) {
     if (configuredPrice) {
       const price = await stripe.prices.retrieve(configuredPrice);
       if (!validateProPrice(price, advertisedCents, interval)) {
-        throw new Error(`The Pro checkout price does not match the advertised ${yearly ? "$276 USD/year" : "$28 USD/month"}. Please contact support.`);
+        throw new Error(`The ${lite ? "Lite" : "Pro"} checkout price does not match the advertised ${lite ? "$17 USD/month" : yearly ? "$276 USD/year" : "$28 USD/month"}. Please contact support.`);
       }
     }
     // New monthly subscribers pay $17 for the first month (lib/first-month-offer.ts). Stripe also
     // confirms they have never been a customer, so a returning person pays the full price.
-    const newMonthly = !yearly && !billing.checkoutCustomerId && isNewCustomer(profile);
+    const newMonthly = !lite && !yearly && !billing.checkoutCustomerId && isNewCustomer(profile);
     // The pass takes the place of the promo code box, and ad-link visitors get the $17 first month instead of it: they never stack.
     const trial = newMonthly && await trialOffered(req, profile, user.id, user.email);
     const firstMonth = newMonthly && !trial && firstMonthOfferAvailable(profile, process.env, hasOfferLink(req));
@@ -120,8 +124,8 @@ export async function POST(req: NextRequest) {
                 unit_amount: advertisedCents,
                 recurring: { interval },
                 product_data: {
-                  name: "Klyp Pro",
-                  description: "500 Sparks/month, no watermark",
+                  name: lite ? "Klyp Lite" : "Klyp Pro",
+                  description: `${lite ? 300 : 500} Sparks/month, no watermark`,
                 },
               },
               quantity: 1,
@@ -143,9 +147,9 @@ export async function POST(req: NextRequest) {
         ? { customer: billing.checkoutCustomerId }
         : { customer_email: user.email ?? undefined }),
       client_reference_id: user.id,
-      metadata: { user_id: user.id, billing_interval: interval },
+      metadata: { user_id: user.id, billing_interval: interval, ...(lite ? { plan: "lite" } : {}) },
       subscription_data: {
-        metadata: { user_id: user.id, billing_interval: interval, ...(trial ? { trial: "1" } : {}) },
+        metadata: { user_id: user.id, billing_interval: interval, ...(lite ? { plan: "lite" } : {}), ...(trial ? { trial: "1" } : {}) },
         ...(trial ? { trial_period_days: TRIAL_DAYS } : {}),
       },
       success_url: `${origin}/dashboard?upgraded=1`,
