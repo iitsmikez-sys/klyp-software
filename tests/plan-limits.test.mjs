@@ -99,7 +99,7 @@ test("Spark pricing: per video with clips included, allowances unchanged", () =>
   assert.equal(estimateSparks(6 * H), 85);
   assert.equal(estimateSparks(8 * H), 110);
   assert.equal(UPSCALE_COST, 35);
-  assert.deepEqual(SPARKS_ALLOWANCE, { free: 40, pro: 500 });
+  assert.deepEqual(SPARKS_ALLOWANCE, { free: 40, lite: 300, pro: 500 });
 });
 
 test("clips add no charge; a run that finds none costs nothing", () => {

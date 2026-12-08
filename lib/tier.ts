@@ -1,10 +1,11 @@
 /** User tiers. Tier lives on the Supabase `profiles` row — see lib/profile.ts. */
-export type Tier = "free" | "pro";
+export type Tier = "free" | "lite" | "pro";
 
 /** Sparks allowance per 30-day cycle. Keep in sync with the latest
  *  tier_allowance() migration. */
 export const SPARKS_ALLOWANCE: Record<Tier, number> = {
   free: 40,
+  lite: 300,
   pro: 500,
 };
 
@@ -23,6 +24,11 @@ export type Profile = {
   complimentary_pro?: boolean;
   vertical_layout?: import("./vertical-layout").VerticalLayoutV1 | null;
 };
+
+/** Lite is only ever bought: the tier flag needs a real subscription behind it. */
+export function hasLiteAccess(profile: Pick<Profile, "tier" | "stripe_subscription_id">): boolean {
+  return profile.tier === "lite" && !!profile.stripe_subscription_id;
+}
 
 export function hasProAccess(profile: Pick<Profile, "tier" | "stripe_subscription_id" | "complimentary_pro">): boolean {
   return profile.tier === "pro" && (!!profile.stripe_subscription_id || profile.complimentary_pro === true);
