@@ -35,6 +35,8 @@ function pipelineHarness({ denyBudget = false } = {}) {
     "@/lib/vod-candidates": { reviewClipBatch: (clips) => ({ ready: clips, flagged: [] }) },
     "@/lib/clip-boundaries": { reviewClipBatch: (clips) => ({ ready: clips, flagged: [] }) },
     "@/lib/clip-cut-snap": { trimClipBatch: (clips) => clips },
+    "@/lib/clip-rescue": { deliverableClips: (review) => review.ready },
+    "./clip-rescue": { deliverableClips: (review) => review.ready },
     "@/lib/format-transcript": { formatTranscript: (words) => words.map((word) => word.text).join(" ") },
     "@/lib/discovery-pool": { discoveryPoolSize: () => 10 },
     "@/lib/analysis-result-cache": { createResultCache: () => null, resultCacheKey: () => "cache", selectReviewedCachedClips: () => ({ clips: [], flagged: [], readyCount: 0 }) },

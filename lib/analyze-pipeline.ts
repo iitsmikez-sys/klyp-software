@@ -43,6 +43,7 @@ import { recordProviderUsage } from "@/lib/provider-cost";
 import { clipInsideObservedCoverage } from "@/lib/vod-candidates";
 import { reviewClipBatch, type FlaggedClip } from "@/lib/clip-boundaries";
 import { trimClipBatch } from "@/lib/clip-cut-snap";
+import { deliverableClips } from "@/lib/clip-rescue";
 import { formatTranscript } from "@/lib/format-transcript";
 import { discoveryPoolSize } from "@/lib/discovery-pool";
 import { availableCachedClips, createResultCache, resultCacheKey } from "@/lib/analysis-result-cache";
@@ -1088,7 +1089,7 @@ export async function runAnalysisPipeline(opts: {
     const review = reviewClipBatch(trimClipBatch(judged, words), words, durationSeconds);
     flagged = review.flagged;
     readyPool = await withMem("vision-check", () =>
-      validateFinalistVisuals(review.ready, uploadedPath ?? url, workDir, !!uploadedPath, opts.costRunId));
+      validateFinalistVisuals(deliverableClips(review, words, durationSeconds), uploadedPath ?? url, workDir, !!uploadedPath, opts.costRunId));
     await visualCache?.save(readyPool);
   }
   let clips = availableCachedClips(readyPool, priorWindows, clipCount);
@@ -1112,13 +1113,13 @@ export async function runAnalysisPipeline(opts: {
       const nextReview = reviewClipBatch(trimClipBatch(nextJudged, words), words, durationSeconds);
       flagged.push(...nextReview.flagged);
       nextReady = await withMem("vision-check-more", () =>
-        validateFinalistVisuals(nextReview.ready, uploadedPath ?? url, workDir, !!uploadedPath, opts.costRunId));
+        validateFinalistVisuals(deliverableClips(nextReview, words, durationSeconds), uploadedPath ?? url, workDir, !!uploadedPath, opts.costRunId));
       await nextVisualCache.save(nextReady);
     }
     clips = availableCachedClips(nextReady, priorWindows, clipCount);
   }
   for (const item of flagged) {
-    console.warn(`[analyze] clip ${item.clip.start_seconds}-${item.clip.end_seconds} needs boundary review: ${item.flags.join(", ")}`);
+    console.warn(`[analyze] clip ${item.clip.start_seconds}-${item.clip.end_seconds} had its cut checked: ${item.flags.join(", ")}`);
   }
   const clipsWithWords = clips.map((clip) => ({
     ...clip,

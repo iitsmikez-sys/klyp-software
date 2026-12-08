@@ -59,6 +59,8 @@ function harness({ denyProviderSpend = false } = {}) {
     '@/lib/vod-candidates': { clipInsideObservedCoverage: () => true },
     '@/lib/clip-boundaries': { reviewClipBatch: clips => ({ ready: clips, flagged: [] }) },
     '@/lib/clip-cut-snap': { trimClipBatch: clips => clips },
+    '@/lib/clip-rescue': { deliverableClips: (review) => review.ready },
+    './clip-rescue': { deliverableClips: (review) => review.ready },
     '@/lib/format-transcript': { formatTranscript: () => 'Full VOD transcript: quiet joke at 600 seconds.' },
     '@/lib/discovery-pool': { discoveryPoolSize },
     '@/lib/vod-budget': { reviewProcessingBudget: () => ({ requiresReview: false }) },
