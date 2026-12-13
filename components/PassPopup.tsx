@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { liteEnabled } from "@/lib/lite";
 import { useSparks } from "@/components/SparksProvider";
 import ProOfferCta from "@/components/ProOfferCta";
 import { trackEvent } from "@/lib/track";
@@ -93,7 +94,7 @@ export default function PassPopup() {
   const { balance, tier, complimentaryPro } = useSparks();
   const [offer, setOffer] = useState<RawOffer>({ kind: "none" });
   const [open, setOpen] = useState(false);
-  const isFree = tier === "free" && !complimentaryPro;
+  const isFree = !liteEnabled() && tier === "free" && !complimentaryPro;
   const loaded = balance !== null;
 
   useEffect(() => {

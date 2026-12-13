@@ -54,7 +54,7 @@ test("the pop-up uses the shared wording and sends people to the Pro plans", () 
   assert.ok(modal.includes("RAW_PRO_TITLE") && modal.includes("RAW_PRO_BODY"));
   assert.ok(modal.includes('href="/dashboard/upgrade"'));
   assert.equal(RAW_PRO_TITLE, "Raw clips are for Pro");
-  assert.ok(RAW_PRO_BODY.includes("no watermark") && RAW_PRO_BODY.includes("Klyp watermark"));
+  assert.ok(RAW_PRO_BODY.includes("clean cut") && RAW_PRO_BODY.includes("no Klyp watermark"));
 });
 
 test("the pop-up shows the cheap way in this person is offered, always with the $28 and the cancel rule", async () => {

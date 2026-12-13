@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, FormEvent } from "react";
+import { liteEnabled } from "@/lib/lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
@@ -257,7 +258,7 @@ export default function LoginPage() {
                   onClick={() => { setMode("signup"); setError(null); setMessage(null); }}
                   className="text-accent hover:underline"
                 >
-                  Sign up free
+                  {liteEnabled() ? "Sign up" : "Sign up free"}
                 </button>
               </>
             ) : (

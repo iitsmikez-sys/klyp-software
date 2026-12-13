@@ -302,7 +302,7 @@ async function handlePOST(req: NextRequest): Promise<Response> {
   const paid = isPro || hasLiteAccess(profile);
   // Raw is the clean cut with no watermark, so it is a Pro feature (Free exports always carry the Klyp watermark). Same wording as RAW_PRO_MESSAGE in lib/raw-pro.ts.
   if (raw && !isPro) {
-    return NextResponse.json({ error: "Raw downloads are a Pro feature. Free clips come with the Klyp watermark. Upgrade to Pro for clean raw clips.", code: "raw_pro_only" }, { status: 403 });
+    return NextResponse.json({ error: "Raw downloads are a Pro feature. Upgrade to Pro for clean raw clips.", code: "raw_pro_only" }, { status: 403 });
   }
   const sparksBalance = profile.sparks;
   // Raw always means the detected source moment, never an edited draft.

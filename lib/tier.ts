@@ -4,7 +4,8 @@ export type Tier = "free" | "lite" | "pro";
 /** Sparks allowance per 30-day cycle. Keep in sync with the latest
  *  tier_allowance() migration. */
 export const SPARKS_ALLOWANCE: Record<Tier, number> = {
-  free: 40,
+  // No Free plan with the new plans: an account without a plan holds no monthly Sparks.
+  free: process.env.NEXT_PUBLIC_KLYP_LITE === "on" ? 0 : 40,
   lite: 300,
   // 800 with the new plans (lib/lite.ts); the database's tier_allowance() is changed at the same time.
   pro: process.env.NEXT_PUBLIC_KLYP_LITE === "on" ? 800 : 500,

@@ -9,6 +9,7 @@
  * Needs migration 046 (the sent marks on profiles); until it is applied the job logs a note and does nothing.
  */
 import { createAdminClient } from "@/lib/supabase/admin";
+import { liteEnabled } from "./lite.ts";
 import { FIRST_AFTER_MS, FIRST_UNTIL_MS, SECOND_AFTER_MS, SECOND_UNTIL_MS, type ActivationKind } from "@/lib/activation-email-rules";
 import { runActivationEmails, type ActivationDeps, type Candidate } from "@/lib/activation-email-run";
 
@@ -76,7 +77,8 @@ function realDeps(): ActivationDeps {
 let started = false;
 
 export function startActivationEmailWorker(): void {
-  if (started) return;
+  // These emails are about free Sparks, which the new plans do not have.
+  if (started || liteEnabled()) return;
   const mode = process.env.ACTIVATION_EMAILS;
   if (mode !== "on" && mode !== "dry") return;
   const secret = process.env.ACTIVATION_EMAIL_SECRET;

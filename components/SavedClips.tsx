@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { liteEnabled } from "@/lib/lite";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { SavedClip } from "@/lib/clip-ui";
@@ -57,7 +58,7 @@ export default function SavedClips() {
         key={clip.id} clip={clip} compact onPreview={() => setPreviewId(clip.id)}
         rawState={rawDownloads[clip.id]} onDownloadRaw={() => void downloadRaw(clip)}
         readyState={readyDownloads[clip.id]} onDownloadReady={() => void downloadReady(clip)} />)}</div>}
-    {!loading && clips.length > 0 && balance !== null && tier !== "pro" && <DashboardUpsell />}
+    {!loading && clips.length > 0 && balance !== null && tier === "free" && !liteEnabled() && <DashboardUpsell />}
     {previewClip && <ClipPreviewModal key={previewClip.id} clip={previewClip} onClose={() => setPreviewId(null)}
       onClipSaved={draft => { invalidateClip(previewClip.id); setClips(items => items.map(item => item.id === previewClip.id ? { ...item, edit_draft: draft } : item)); }}
       exportState={exports[previewClip.id]} onCreateClip={() => { void createClip(previewClip); }}
