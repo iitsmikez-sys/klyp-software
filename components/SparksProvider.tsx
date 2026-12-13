@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useCallback, useEffect, useState, ReactNode } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { hasProAccess, type Tier, type Profile } from "@/lib/tier";
+import { hasLiteAccess, hasProAccess, type Tier, type Profile } from "@/lib/tier";
 
 type SparksContextValue = {
   /** null while loading (or if not signed in) */
@@ -49,7 +49,7 @@ export function SparksProvider({ children }: { children: ReactNode }) {
     // gates on tier goes through this one derivation, so fixing it here fixes
     // it everywhere at once.
     const granted = user.app_metadata?.klyp_complimentary_pro === true;
-    setTier(hasProAccess({ ...profile, complimentary_pro: granted }) ? "pro" : "free");
+    setTier(hasProAccess({ ...profile, complimentary_pro: granted }) ? "pro" : hasLiteAccess(profile) ? "lite" : "free");
     setComplimentaryPro(granted);
   }, []);
 

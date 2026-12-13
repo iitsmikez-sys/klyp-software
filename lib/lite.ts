@@ -1,9 +1,12 @@
 /** The Lite plan's price, its on switch, and how a Stripe subscription is told apart from Pro. */
 export const LITE_PRICE_CENTS = 1700;
 
-/** Lite cannot be bought until KLYP_LITE=on, so the code can be deployed before the plan is launched. */
-export const liteEnabled = (env: Record<string, string | undefined> = process.env): boolean =>
-  (env.KLYP_LITE ?? "").trim().toLowerCase() === "on";
+/**
+ * The switch for the new plans (Lite and Pro, no Free). While off, the code can be deployed and nothing changes.
+ * It is a NEXT_PUBLIC_ variable so pages see it too: set NEXT_PUBLIC_KLYP_LITE=on on the website AND the processing service.
+ */
+export const liteEnabled = (env: Record<string, string | undefined> = { NEXT_PUBLIC_KLYP_LITE: process.env.NEXT_PUBLIC_KLYP_LITE }): boolean =>
+  (env.NEXT_PUBLIC_KLYP_LITE ?? "").trim().toLowerCase() === "on";
 
 type PricedSubscription = { items?: { data?: Array<{ price?: unknown }> } };
 

@@ -99,6 +99,7 @@ function routeHarness({ startedLastHour = 0, countFails = false, jobStatus = "qu
   const countingAcquire = (...args) => { state.acquisitions++; return slots.acquireUserProcessingSlot(...args); };
   const response = class extends Response { static json(value, init) { return new this(JSON.stringify(value), init); } };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     "next/server": { NextResponse: response },
     "fs/promises": { mkdtemp: async () => "fixture-dir", rm: async () => {} },
     "node:crypto": { randomUUID: () => "00000000-0000-4000-8000-000000000001" },

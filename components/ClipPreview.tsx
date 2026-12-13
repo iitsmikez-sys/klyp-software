@@ -180,7 +180,7 @@ export default function ClipPreview({
       const t = video.currentTime;
       drawCaptions(ctx, t, wordCues.current, cues.current, styleRef.current, canvas.width, canvas.height);
       if (hook) drawHookPreview(ctx, t, hook, hookStyle, canvas.width, canvas.height);
-      if (!isPro) drawWatermarkPreview(ctx, t, canvas.width, canvas.height);
+      if (tier === "free") drawWatermarkPreview(ctx, t, canvas.width, canvas.height);
 
       rafRef.current = requestAnimationFrame(draw);
     };

@@ -32,7 +32,7 @@ test("the last-analysis route returns only the signed-in user's recent finished 
   assert.match(route, /\.eq\("user_id", profile\.id\)\.eq\("status", "completed"\)/);
   assert.match(route, /\.gte\("updated_at", resultsCutoffIso\(isPro\)\)/);
   assert.match(route, /clips\.length === 0\) return withCors\(NextResponse\.json\(\{ job: null \}\)\)/);
-  assert.match(route, /planOf\(profile\) === "pro"/);
+  assert.match(route, /planOf\(profile\) !== "free"/);
 });
 
 test("the Analyze panel brings the last analysis back, warns before leaving, and offers to save first", () => {

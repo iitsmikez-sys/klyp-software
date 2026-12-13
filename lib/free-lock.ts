@@ -27,7 +27,7 @@ export async function isClipLockedForFree(userId: string, url: string, start: nu
     if (accountError) throw accountError;
     complimentary = account?.user?.app_metadata?.klyp_complimentary_pro === true;
   }
-  if (planOf({ tier: profile.tier, stripe_subscription_id: profile.stripe_subscription_id ?? null, complimentary_pro: complimentary }) === "pro") return false;
+  if (planOf({ tier: profile.tier, stripe_subscription_id: profile.stripe_subscription_id ?? null, complimentary_pro: complimentary }) !== "free") return false;
   const { data, error } = await admin.from("analysis_jobs")
     .select("analysis_clips,request_payload")
     .eq("user_id", userId).eq("source_key", key).eq("status", "completed")

@@ -52,3 +52,20 @@ export const PRO_FEATURES: { text: string; pro?: boolean; soon?: boolean }[] = [
   { text: "Post scheduling to YouTube", soon: true },
   { text: "Priority support" },
 ];
+
+/** The new ladder's two cards (lib/lite.ts). */
+export const LITE_FEATURES: string[] = [
+  `${SPARKS_ALLOWANCE.lite} Sparks a month`,
+  "Every clip unlocked",
+  "No watermark",
+  `Videos up to ${PLAN_LIMITS.lite.twitch / 3600} hours`,
+  "Clip editor and captions",
+];
+export const PRO_ONLY_FEATURES: string[] = [
+  `${SPARKS_ALLOWANCE.pro} Sparks a month`,
+  "Direct video uploads",
+  "Automatic clipping",
+  "Raw exports and chat spikes",
+  `${CAPTION_STYLES.length - FREE_CAPTION_STYLES.length} more caption styles`,
+  "1:1 and 16:9 exports",
+];

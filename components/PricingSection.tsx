@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import FadeIn from "./FadeIn";
-import { FREE_FEATURES, PRO_FEATURES } from "@/lib/plan-features";
+import { FREE_FEATURES, LITE_FEATURES, PRO_FEATURES, PRO_ONLY_FEATURES } from "@/lib/plan-features";
+import { liteEnabled } from "@/lib/lite";
 import { MONTHLY_PRICE_USD, YEARLY_PER_MONTH_USD, YEARLY_PRICE_USD, YEARLY_SAVE_PERCENT } from "@/lib/pricing";
 import { BLACK_FRIDAY_ENDS_TEXT, BLACK_FRIDAY_LINK, BLACK_FRIDAY_PRICE_DOLLARS, blackFridayActive } from "@/lib/black-friday";
 
@@ -68,7 +69,7 @@ type Plan = {
 };
 
 /* ─── Data ─── */
-const plans: Plan[] = [
+const oldPlans: Plan[] = [
   {
     id: "free",
     name: "FREE",
@@ -91,6 +92,26 @@ const plans: Plan[] = [
     badge: "Most Popular",
   },
 ];
+
+/** The new ladder: Lite and Pro, no Free. */
+const newPlans: Plan[] = [
+  {
+    id: "lite",
+    name: "LITE",
+    tagline: "For getting your clips out",
+    price: { kind: "fixed", amount: "$17" },
+    features: LITE_FEATURES.map((text): FeatureItem => ({ kind: "check", text })),
+    cta: { label: "Get Lite", subtext: "Cancel anytime", href: "/login" },
+  },
+  {
+    ...oldPlans[1],
+    features: [
+      { kind: "divider", text: "Everything in Lite, plus:" },
+      ...PRO_ONLY_FEATURES.map((text): FeatureItem => ({ kind: "check", text })),
+    ],
+  },
+];
+const plans = liteEnabled() ? newPlans : oldPlans;
 
 /* ─── Price renderer ─── */
 function Price({ p }: { p: PriceDisplay }) {
@@ -156,7 +177,7 @@ export default function PricingSection({ trial }: { trial?: { days: number; pric
             Simple, honest pricing
           </h2>
           <p className="mt-4 text-foreground-muted max-w-md mx-auto text-sm">
-            Start free. Upgrade when you&apos;re ready to grow.
+            {liteEnabled() ? "Pick a plan and start clipping. Cancel anytime." : "Start free. Upgrade when you're ready to grow."}
           </p>
           <div className="mt-6 flex items-center justify-center gap-3 text-sm">
             <span className={yearly ? "text-foreground-muted" : "font-semibold text-foreground"}>Monthly</span>

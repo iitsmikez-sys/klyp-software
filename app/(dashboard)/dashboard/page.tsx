@@ -7,6 +7,7 @@ import DashboardStats from "@/components/DashboardStats";
 import AudienceQuestion from "@/components/AudienceQuestion";
 import PassPopup from "@/components/PassPopup";
 import BlackFridayBanner from "@/components/BlackFridayBanner";
+import PlanGate from "@/components/PlanGate";
 
 export default function DashboardPage() {
   return (
@@ -25,6 +26,8 @@ export default function DashboardPage() {
       </header>
 
       <BlackFridayBanner variant="card" />
+
+      <PlanGate />
 
       <AnalyzePanel />
 

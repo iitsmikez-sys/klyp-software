@@ -12,7 +12,7 @@ test('the price on the subscription decides the plan, and Lite is off unless swi
   assert.equal(tierForSubscription(sub(2800), {}), 'pro');
   assert.equal(tierForSubscription({}, {}), 'pro');
   assert.equal(liteEnabled({}), false);
-  assert.equal(liteEnabled({ KLYP_LITE: 'on' }), true);
+  assert.equal(liteEnabled({ NEXT_PUBLIC_KLYP_LITE: 'on' }), true);
 });
 
 test('moving up charges now and changes nothing if the card fails', async () => {

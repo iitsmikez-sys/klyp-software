@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     const { data: { user: viewer } } = await (await createClient()).auth.getUser();
     const trial = await trialOffered(req, profile, viewer?.id, viewer?.email);
     // The trial replaces the $17 offer for the same person; the two never show together.
-    const offered = !trial && firstMonthOfferAvailable(profile, process.env, hasOfferLink(req));
+    const offered = !trial && !liteEnabled() && firstMonthOfferAvailable(profile, process.env, hasOfferLink(req));
     return NextResponse.json({
       trial: trial ? { days: TRIAL_DAYS, sparks: TRIAL_SPARKS, price_cents: TRIAL_PRICE_CENTS } : null,
       first_month: offered ? { price_cents: firstMonthCents(req) } : null,
@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
     // Stripe does not allow a preset discount and the promo code box together: ad-link visitors get the
     // preset $17, other new monthly subscribers get the box (codes are made in the Stripe dashboard).
     const promoField = newMonthly && !firstMonth && !trial;
-    const couponId = firstMonth ? await ensureFirstMonthCoupon(stripe, firstMonthCents(req)) : null;
+    const couponId = firstMonth && !liteEnabled() ? await ensureFirstMonthCoupon(stripe, firstMonthCents(req)) : null;
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       ...(couponId ? { discounts: [{ coupon: couponId }] } : {}),
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
                 recurring: { interval },
                 product_data: {
                   name: lite ? "Klyp Lite" : "Klyp Pro",
-                  description: `${lite ? 300 : 500} Sparks/month, no watermark`,
+                  description: `${lite ? 300 : liteEnabled() ? 800 : 500} Sparks/month, no watermark`,
                 },
               },
               quantity: 1,

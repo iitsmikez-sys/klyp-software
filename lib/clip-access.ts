@@ -48,7 +48,7 @@ export async function canProcessClip(
 async function resultsCutoff(userId: string): Promise<string> {
   const { data, error } = await createAdminClient().from("profiles").select("tier").eq("id", userId).maybeSingle();
   if (error) throw error;
-  return resultsCutoffIso((data as { tier?: string | null } | null)?.tier === "pro");
+  return resultsCutoffIso(["lite", "pro"].includes((data as { tier?: string | null } | null)?.tier ?? ""));
 }
 
 /** Did this user save this moment, and has its saved footage expired? */

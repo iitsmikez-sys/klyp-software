@@ -25,6 +25,7 @@ function harness({ plan = "free", url = YT, uploadId, seconds = 600, sparks = 50
   const state = { paidPipelineCalls: 0, jobsCreated: 0, claims: 0, probes: 0, uploadLookups: 0, capacityChecks: [], recorded: [] };
   const response = class extends Response { static json(value, init) { return new this(JSON.stringify(value), init); } };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     "next/server": { NextResponse: response },
     "fs/promises": { mkdtemp: async () => "fixture-dir", rm: async () => {} },
     "node:crypto": { randomUUID: () => "00000000-0000-4000-8000-000000000001" },

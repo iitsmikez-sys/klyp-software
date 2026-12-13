@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { liteEnabled } from "@/lib/lite";
 import { SPARKS_ALLOWANCE, type Profile } from "@/lib/tier";
 import { useSparks } from "@/components/SparksProvider";
 import { SparkIcon } from "@/components/SparksBalance";
@@ -248,10 +249,10 @@ export default function SettingsPage() {
                     : "bg-surface-2 border border-border text-foreground-muted"
                 }`}
               >
-                {tier === "pro" ? "⚡ PRO" : "FREE"}
+                {tier === "pro" ? "⚡ PRO" : tier === "lite" ? "LITE" : liteEnabled() ? "NO PLAN" : "FREE"}
               </span>
               <span className="text-sm text-foreground-muted">
-                {tier === "pro" ? complimentaryPro ? "Complimentary Pro · no charge · 500 ⚡/mo" : profile?.billing_interval === "year" ? "$276/year · no watermark · 500 ⚡/mo" : "$28/mo · no watermark · 500 ⚡/mo" : "60 ⚡/mo · watermarked exports"}
+                {tier === "pro" ? complimentaryPro ? `Complimentary Pro · no charge · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : profile?.billing_interval === "year" ? `$276/year · no watermark · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : `$28/mo · no watermark · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : tier === "lite" ? "$17/mo · no watermark · 300 ⚡/mo" : liteEnabled() ? "Pick a plan to start clipping" : "40 ⚡/mo · watermarked exports"}
               </span>
             </div>
             <UpgradeButton />

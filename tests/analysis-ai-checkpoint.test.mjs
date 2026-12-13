@@ -22,6 +22,7 @@ test("saved AI checkpoint bypasses all providers and commits through accounting 
   const result = { type: "result", clips: job.analysis_clips, durationSeconds: 3600,
     transcriptChars: 50, requestedClips: 3, sparksSpent: 38, sparksBalance: 162 };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     "next/server": { NextResponse: { json: (body, init) => Response.json(body, init) } },
     "fs/promises": { mkdtemp: async () => "/fake/job-dir", rm: async () => {} },
     "@anthropic-ai/sdk": class { static AuthenticationError = class {}; static RateLimitError = class {}; },

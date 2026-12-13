@@ -14,7 +14,7 @@
  *   5. Stream the MP4 back as a file download
  */
 import { NextRequest, NextResponse } from "next/server";
-import { hasProAccess } from "@/lib/tier";
+import { hasLiteAccess, hasProAccess } from "@/lib/tier";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import path from "path";
@@ -328,6 +328,8 @@ export async function handleLegacyClipExport(req: NextRequest, parsedBody?: Reco
   // "Pro" requires a real, confirmed subscription — see SparksProvider.tsx for
   // why the raw tier flag alone isn't trusted (it can drift from reality).
   const isPro = hasProAccess(profile);
+  // Lite pays too: no watermark and nothing locked, but the Pro-only extras stay Pro.
+  const paid = isPro || hasLiteAccess(profile);
   // Raw is the clean cut with no watermark, so it is a Pro feature here too (same wording as RAW_PRO_MESSAGE in lib/raw-pro.ts).
   if (raw && !isPro) {
     return NextResponse.json({ error: "Raw downloads are a Pro feature. Free clips come with the Klyp watermark. Upgrade to Pro for clean raw clips.", code: "raw_pro_only" }, { status: 403 });
@@ -465,7 +467,7 @@ export async function handleLegacyClipExport(req: NextRequest, parsedBody?: Reco
         assDir = await mkdtemp(path.join(tmpdir(), "klyp-ass-"));
       }
       let watermarkAssPath: string | undefined;
-      if (!isPro) {
+      if (!paid) {
         watermarkAssPath = path.join(assDir!, "watermark.ass");
         const outputDuration = media.length
           ? buildEditorTimeline(segments, media).at(-1)!.end

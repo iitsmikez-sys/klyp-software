@@ -16,6 +16,7 @@ function routeHarness({ duration = '7200', sparks = 20 } = {}) {
     static json(value, init) { return new this(JSON.stringify(value), init); }
   };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     'next/server': { NextResponse: response },
     'fs/promises': { mkdtemp: async () => 'fixture-dir', rm: async () => {} },
     'node:crypto': { randomUUID: () => '00000000-0000-4000-8000-000000000001' },

@@ -1,5 +1,6 @@
 "use client";
 
+import { liteEnabled } from "@/lib/lite";
 import { useState, useEffect, useRef, useMemo, useCallback, Fragment, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { AnalyzeEvent, AnalyzeStage, ClipWithWords, CaptionStyle, ExportFormat, ContentType } from "@/lib/clips";
@@ -225,7 +226,9 @@ export default function AnalyzePanel() {
   const [reconnectAttempt, setReconnectAttempt] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { balance, tier, sync } = useSparks();
-  const isPro = tier === "pro";
+  const isPro = tier !== "free"; // any paid plan: nothing locked, long videos allowed
+  /** With the new plans there is no Free: someone without a plan picks one before anything runs. */
+  const needsPlan = liteEnabled() && balance !== null && tier === "free";
   const busy = downloading !== null || zipProgress !== null || saving !== null;
   /** Clips below the quality bar (near-miss extras). When there are none, every clip is a top pick and no badges are shown. */
   const extraCount = (clips ?? []).filter((clip) => !isTopPick(clip)).length;
@@ -259,7 +262,7 @@ export default function AnalyzePanel() {
     // Counts how many free people run into the 2 hour limit (best effort, never shown).
     void trackEvent("long_video_limit", { hours: Math.round(((previewDuration ?? 0) / 3600) * 10) / 10, source: platformName(url) });
   }, [showCapPopup, url, previewDuration]);
-  const canSubmit = sourceReady && totalEstimate !== null && !estimating && !estimateError && !audioOnly && !liveMode && (!planBlock || firstPart || !!activeWindow) && !busy && !loading && !outOfSparks && !cantAfford;
+  const canSubmit = sourceReady && totalEstimate !== null && !estimating && !estimateError && !audioOnly && !liveMode && (!planBlock || firstPart || !!activeWindow) && !busy && !loading && !outOfSparks && !cantAfford && !needsPlan;
 
   const editorClips = useMemo<SavedClip[]>(() => (clips ?? []).map((clip, index) => ({
     id: savedIds[index] ?? "", url: analyzedUrl, title: clip.title, clip_type: clip.type,
@@ -987,7 +990,7 @@ export default function AnalyzePanel() {
   const router = useRouter();
   const [lastJob, setLastJob] = useState<(LastAnalysis & { result: AnalyzeEvent }) | null>(null);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
-  const keptDays = resultsKeptDays(tier === "pro");
+  const keptDays = resultsKeptDays(tier !== "free");
   const unsavedCount = clips ? clips.filter((_, i) => clipStatus[i] === "unsaved").length : 0;
 
   // Ask the server for the last finished analysis (kept 5 days on Free, 30 on Pro). The banner is optional, so any failure is silent.
@@ -1059,7 +1062,7 @@ export default function AnalyzePanel() {
     <section>
       {!clips && !loading && lastJob && <LastAnalysisBanner job={lastJob} onView={viewLastAnalysis} onDismiss={dismissLastAnalysis} />}
       {leaveTarget && (
-        <UnsavedClipsDialog count={unsavedCount} keptDays={keptDays} isPro={tier === "pro"} saving={saving !== null}
+        <UnsavedClipsDialog count={unsavedCount} keptDays={keptDays} isPro={tier !== "free"} saving={saving !== null}
           onStay={() => setLeaveTarget(null)} onLeave={leaveNow} onSaveAll={saveAllThenLeave} />
       )}
       {sparksDialog && needsMoreSparks && (() => {

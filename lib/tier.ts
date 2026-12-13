@@ -6,7 +6,8 @@ export type Tier = "free" | "lite" | "pro";
 export const SPARKS_ALLOWANCE: Record<Tier, number> = {
   free: 40,
   lite: 300,
-  pro: 500,
+  // 800 with the new plans (lib/lite.ts); the database's tier_allowance() is changed at the same time.
+  pro: process.env.NEXT_PUBLIC_KLYP_LITE === "on" ? 800 : 500,
 };
 
 export type Profile = {

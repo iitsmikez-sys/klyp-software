@@ -8,6 +8,8 @@ import { SPARKS_ALLOWANCE } from "@/lib/tier";
 import { FREE_FEATURES, PRO_FEATURES } from "@/lib/plan-features";
 import { ProDiamond } from "@/components/ProDiamond";
 import CancelFlow from "@/components/CancelFlow";
+import PlanChooser from "@/components/PlanChooser";
+import { liteEnabled } from "@/lib/lite";
 import { DEFAULT_PACK_ID, SPARK_PACKS, packById } from "@/lib/spark-packs";
 import { MONTHLY_PRICE_USD, YEARLY_PER_MONTH_USD, YEARLY_PRICE_USD, YEARLY_SAVE_PERCENT } from "@/lib/pricing";
 
@@ -205,8 +207,11 @@ export default function UpgradePage() {
   // Until the plan has loaded, show nothing: the page would otherwise flash the Free view to a Pro member.
   if ((balance === null || (!isPro && !offerReady)) && !waitedTooLong) return <div className="min-h-[60vh]" aria-busy="true" />;
 
+  // With the new plans, anyone below Pro picks between Lite and Pro here; there is no Free card.
+  if (liteEnabled() && !isPro) return <div className="p-8 animate-fade-in"><PlanChooser current={tier === "lite" ? "lite" : "free"} /></div>;
+
   const headline = need === "long" ? "Your video is too long for Free" : need === "sparks" ? "You're out of Sparks" : need === "live" ? "Get clips the moment your stream ends" : need === "unlock" ? "Unlock all your clips" : "Go Pro. Lose the watermark.";
-  const subline = need === "long" ? "Free clips the best hour of a video. Pro handles up to 8 hours." : need === "sparks" ? "Pro gives you 500 Sparks every month." : need === "live" ? "Connect Twitch once. Pro clips every stream automatically when it ends." : need === "unlock" ? "The $3 pass unlocks every clip Klyp found in your video, with no extra Sparks." : "More Sparks, clean exports, and every tool Klyp has — one flat price.";
+  const subline = need === "long" ? "Free clips the best hour of a video. Pro handles up to 8 hours." : need === "sparks" ? `Pro gives you ${SPARKS_ALLOWANCE.pro} Sparks every month.` : need === "live" ? "Connect Twitch once. Pro clips every stream automatically when it ends." : need === "unlock" ? "The $3 pass unlocks every clip Klyp found in your video, with no extra Sparks." : "More Sparks, clean exports, and every tool Klyp has — one flat price.";
   const KEY_FEATURE = /Sparks every|No watermark|Longer videos|Raw exports|Automatic clipping/;
   const proFeatures = isPro || showAllFeatures ? PRO_FEATURES : PRO_FEATURES.filter((f) => KEY_FEATURE.test(f.text));
 
@@ -231,8 +236,8 @@ export default function UpgradePage() {
       )}
 
       <div className="relative grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-        {/* Free */}
-        <div className="lift flex flex-col rounded-2xl border border-border bg-surface p-7 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.6)]">
+        {/* Free (not offered once the new plans are on) */}
+        {!liteEnabled() && <div className="lift flex flex-col rounded-2xl border border-border bg-surface p-7 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.6)]">
           <p className="font-syne text-xs font-bold uppercase tracking-[0.15em] text-foreground-muted mb-1">
             Free
           </p>
@@ -262,7 +267,7 @@ export default function UpgradePage() {
           >
             {!isPro ? "Your current plan" : "Included with Pro"}
           </div>
-        </div>
+        </div>}
 
         {/* Pro */}
         <div className="lift relative flex flex-col rounded-2xl border border-accent/50 bg-surface p-7 shadow-[0_16px_48px_-12px_rgba(0,0,0,0.7),0_0_24px_rgba(0,229,160,0.15)]">

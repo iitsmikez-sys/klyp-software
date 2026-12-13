@@ -24,6 +24,7 @@ const response = class extends Response { static json(value, init) { return new 
 function diskHarness({ plan = "free", seconds = 600 } = {}) {
   const state = { bodyRead: false, removed: [], probes: 0, written: 0 };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     "next/server": { NextResponse: response },
     fs: { createWriteStream: () => ({}) },
     "fs/promises": { mkdir: async () => {}, rm: async (p) => { state.removed.push(p); } },
@@ -78,6 +79,7 @@ test("uploads (disk route): Pro over 8 hours is refused and the file is deleted"
 function r2Harness({ plan = "free" } = {}) {
   const state = { begin: 0, sign: 0, finish: 0, repoGets: 0, listParts: 0 };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     "next/server": { NextResponse: response },
     "@/lib/profile-token": { bearerToken: () => "t", getProfileFromToken: async () => ({ ...PROFILES[plan], sparks: 100 }) },
     "@/lib/cors": { withCors: (v) => v, corsPreflight: () => {} },
