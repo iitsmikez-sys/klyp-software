@@ -18,6 +18,7 @@
  * DEPLOYMENT_TARGET below. Auth is a Bearer token, not cookies, since this
  * service is on a different origin than the Vercel frontend that calls it.
  */
+import { liteEnabled } from "@/lib/lite";
 import { NextRequest, NextResponse } from "next/server";
 import { mkdtemp, rm } from "fs/promises";
 import { randomUUID } from "node:crypto";
@@ -174,6 +175,8 @@ async function handlePOST(req: NextRequest): Promise<Response> {
   // Plan rules are enforced here, on the server, for every import method. Uploads are
   // Pro-only, refused before a job row exists or anything is probed or processed.
   const plan = planOf(profile);
+  // With the new plans there is no Free: nothing runs, and nothing is spent, until a plan is bought.
+  if (liteEnabled() && plan === "free") return fail("validate", "Pick a plan to start clipping: Lite or Pro, on the Upgrade page.", 402);
   const sourceKind = sourceKindOf(sourceKey);
   if (!sourceKind) return fail("validate", "Please provide a valid YouTube, Twitch, or Kick VOD URL.", 400);
   if (sourceKind === "upload" && !uploadsAllowed(plan)) return fail("validate", UPLOAD_PRO_MESSAGE, 403);

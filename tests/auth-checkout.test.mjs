@@ -23,6 +23,7 @@ function checkoutHarness({linkValue = '17', signedIn = true, subscribed = false,
     checkout: {sessions: {create: async args => {created = args; return {url: 'https://checkout.stripe.com/test-session'};}}},
   };
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     'next/server': {NextResponse},
     '@/lib/stripe': {getStripe: () => stripe, PRO_PRICE_CENTS: 2800, PRO_YEARLY_PRICE_CENTS: 27600},
     '@/lib/supabase/server': {createClient: async () => ({auth: {getUser: async () => ({data: {user: signedIn ? {id: 'user-1', email: 'test@example.com'} : null}})}})},
@@ -98,6 +99,7 @@ test('mocked checkout rejects guests, existing subscribers and mismatched price'
 function callbackHarness({exchangeError = false} = {}) {
   let exchanged;
   const modules = {
+    "@/lib/lite": { LITE_PRICE_CENTS: 1700, liteEnabled: () => false, tierForSubscription: () => "pro" },
     'next/server': {NextResponse},
     'next/headers': {cookies: async () => ({getAll: () => [], set: () => {}})},
     '@supabase/ssr': {createServerClient: () => ({auth: {exchangeCodeForSession: async code => {

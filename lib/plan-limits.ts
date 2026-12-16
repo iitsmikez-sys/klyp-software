@@ -6,9 +6,9 @@
  * limit still needs enough Sparks, and the per-run provider budget (lib/vod-budget.ts)
  * can still refuse a very long full-transcript video on its own.
  */
-import { hasProAccess, type Profile } from "./tier.ts";
+import { hasLiteAccess, hasProAccess, type Profile } from "./tier.ts";
 
-export type PlanName = "free" | "pro";
+export type PlanName = "free" | "lite" | "pro";
 export type SourceKind = "youtube" | "twitch" | "kick" | "upload";
 
 const HOUR = 3600;
@@ -17,6 +17,8 @@ export const PLAN_LIMITS = {
   // Free analyzes the first hour of a video (25 Sparks): enough to show what Klyp finds without the cost of a long run.
   // A longer video is clipped from its first hour (see FREE_PART_SECONDS), and only the best few clips are unlocked (lib/free-taste.ts).
   free: { youtube: 1 * HOUR, twitch: 1 * HOUR, kick: 1 * HOUR, upload: 0, autoClip: false },
+  // Lite runs videos as long as Pro does; uploads and automatic clipping stay Pro.
+  lite: { youtube: 8 * HOUR, twitch: 8 * HOUR, kick: 8 * HOUR, upload: 0, autoClip: false },
   pro: { youtube: 8 * HOUR, twitch: 8 * HOUR, kick: 8 * HOUR, upload: 8 * HOUR, autoClip: true },
 } as const satisfies Record<PlanName, { youtube: number; twitch: number; kick: number; upload: number; autoClip: boolean }>;
 
@@ -28,7 +30,7 @@ export const FREE_PART_SECONDS = 60 * 60;
 
 /** Pro needs a real subscription or complimentary access — the raw tier flag alone is not trusted. */
 export function planOf(profile: Pick<Profile, "tier" | "stripe_subscription_id" | "complimentary_pro">): PlanName {
-  return hasProAccess(profile) ? "pro" : "free";
+  return hasProAccess(profile) ? "pro" : hasLiteAccess(profile) ? "lite" : "free";
 }
 
 /** "youtube:abc…" / "twitch:123" / "upload:xyz" (lib/vod-source.ts) -> the import method. */
@@ -59,6 +61,8 @@ export const UPLOAD_PRO_MESSAGE =
   "Uploading your own video is a Pro feature. Upgrade to Pro, or paste a YouTube, Twitch, or Kick link instead.";
 export const AUTO_CLIP_PRO_MESSAGE = "Automatic clipping is a Pro feature. Upgrade to Pro to turn it on.";
 
+const PLAN_LABEL: Record<PlanName, string> = { free: "Free", lite: "Lite", pro: "Pro" };
+
 export type LimitCheck = { ok: true } | { ok: false; status: number; message: string };
 
 /**
@@ -78,7 +82,7 @@ export function checkSourceLimit(plan: PlanName, kind: SourceKind, seconds: numb
   return {
     ok: false,
     status: 413,
-    message: `The ${plan === "free" ? "Free" : "Pro"} plan supports ${KIND_LABEL[kind]} up to ${hoursText(max)}; this one is ${lengthText(seconds)}.${upgrade}`,
+    message: `The ${PLAN_LABEL[plan]} plan supports ${KIND_LABEL[kind]} up to ${hoursText(max)}; this one is ${lengthText(seconds)}.${upgrade}`,
   };
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { liteEnabled } from "@/lib/lite";
 import { SPARKS_ALLOWANCE, type Profile } from "@/lib/tier";
 import { useSparks } from "@/components/SparksProvider";
 import { SparkIcon } from "@/components/SparksBalance";
@@ -198,7 +199,7 @@ export default function SettingsPage() {
                 </p>
               </> : (
                 <p className="text-xs text-subtle mt-1.5">
-                  Your handle on clips is a Pro feature. Free clips carry the Klyp watermark instead.
+                  Your handle on clips is a Pro feature.
                 </p>
               )}
             </div>
@@ -248,10 +249,10 @@ export default function SettingsPage() {
                     : "bg-surface-2 border border-border text-foreground-muted"
                 }`}
               >
-                {tier === "pro" ? "⚡ PRO" : "FREE"}
+                {tier === "pro" ? "⚡ PRO" : tier === "lite" ? "LITE" : liteEnabled() ? "NO PLAN" : "FREE"}
               </span>
               <span className="text-sm text-foreground-muted">
-                {tier === "pro" ? complimentaryPro ? "Complimentary Pro · no charge · 500 ⚡/mo" : profile?.billing_interval === "year" ? "$276/year · no watermark · 500 ⚡/mo" : "$28/mo · no watermark · 500 ⚡/mo" : "60 ⚡/mo · watermarked exports"}
+                {tier === "pro" ? complimentaryPro ? `Complimentary Pro · no charge · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : profile?.billing_interval === "year" ? `$276/year · no watermark · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : `$28/mo · no watermark · ${SPARKS_ALLOWANCE.pro} ⚡/mo` : tier === "lite" ? "$17/mo · no watermark · 300 ⚡/mo" : liteEnabled() ? "Pick a plan to start clipping" : "40 ⚡/mo · watermarked exports"}
               </span>
             </div>
             <UpgradeButton />
@@ -271,7 +272,7 @@ export default function SettingsPage() {
             <div className="h-2 rounded-full bg-surface overflow-hidden">
               <div
                 className="h-full rounded-full bg-accent transition-all duration-500"
-                style={{ width: balance !== null ? `${Math.min(100, (balance / allowance) * 100)}%` : "0%" }}
+                style={{ width: balance !== null ? `${Math.min(100, (balance / Math.max(1, allowance)) * 100)}%` : "0%" }}
               />
             </div>
             <div className="flex items-center justify-between mt-2">
@@ -284,7 +285,7 @@ export default function SettingsPage() {
               <p className="mt-1.5 text-[11px] text-subtle">Includes {profile?.pack_sparks} bought Sparks. They never expire.</p>
             )}
             <div className="mt-2 text-right">
-              <a href="/dashboard/upgrade#packs" className="text-[11px] font-semibold text-accent underline-offset-2 hover:underline">Buy more Sparks</a>
+              {(!liteEnabled() || tier === "pro") && <a href="/dashboard/upgrade#packs" className="text-[11px] font-semibold text-accent underline-offset-2 hover:underline">Buy more Sparks</a>}
             </div>
           </div>
 

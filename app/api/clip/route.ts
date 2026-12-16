@@ -14,7 +14,7 @@
  *   5. Stream the MP4 back as a file download
  */
 import {isLegacyEditorExport} from '@/lib/editor-compatibility';
-import { hasProAccess } from '@/lib/tier';
+import { hasLiteAccess, hasProAccess } from '@/lib/tier';
 import {handleLegacyClipExport} from '@/lib/legacy-clip-export-route';
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -298,9 +298,11 @@ async function handlePOST(req: NextRequest): Promise<Response> {
   // "Pro" requires a real, confirmed subscription — see SparksProvider.tsx for
   // why the raw tier flag alone isn't trusted (it can drift from reality).
   const isPro = hasProAccess(profile);
+  // Lite pays too: no watermark and nothing locked, but the Pro-only extras stay Pro.
+  const paid = isPro || hasLiteAccess(profile);
   // Raw is the clean cut with no watermark, so it is a Pro feature (Free exports always carry the Klyp watermark). Same wording as RAW_PRO_MESSAGE in lib/raw-pro.ts.
   if (raw && !isPro) {
-    return NextResponse.json({ error: "Raw downloads are a Pro feature. Free clips come with the Klyp watermark. Upgrade to Pro for clean raw clips.", code: "raw_pro_only" }, { status: 403 });
+    return NextResponse.json({ error: "Raw downloads are a Pro feature. Upgrade to Pro for clean raw clips.", code: "raw_pro_only" }, { status: 403 });
   }
   const sparksBalance = profile.sparks;
   // Raw always means the detected source moment, never an edited draft.
@@ -352,7 +354,7 @@ async function handlePOST(req: NextRequest): Promise<Response> {
       // What was asked for, so a refusal like this can be explained (no account details).
       log("denied: not in saved clips or analysis results", url.slice(0, 100), `${start}-${end}s`, `clipId=${clipId ? "yes" : "no"}`, raw ? "raw" : "export");
       // A clip that is locked on the Free plan gets its own answer (it is theirs, it just needs the pass).
-      if (!isPro && await isClipLockedForFree(profile.id, url, start, end).catch(() => false)) {
+      if (!paid && await isClipLockedForFree(profile.id, url, start, end).catch(() => false)) {
         return NextResponse.json({ error: CLIP_LOCKED_MESSAGE, code: "clip_locked" }, { status: 402 });
       }
       return NextResponse.json({ error: "This clip is not in your saved clips or analysis results." }, { status: 403 });
@@ -515,7 +517,7 @@ async function handlePOST(req: NextRequest): Promise<Response> {
         assDir = await mkdtemp(path.join(tmpdir(), "klyp-ass-"));
       }
       let watermarkAssPath: string | undefined;
-      if (!isPro) {
+      if (!paid) {
         watermarkAssPath = path.join(assDir!, "watermark.ass");
         await writeFile(watermarkAssPath, generateWatermarkAss(res, editedDuration ?? end - start), "utf-8");
       }

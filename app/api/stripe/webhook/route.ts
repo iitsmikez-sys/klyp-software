@@ -18,6 +18,7 @@ import { SPARKS_ALLOWANCE, type Tier } from "@/lib/tier";
 import { TRIAL_PRICE_CENTS, TRIAL_SPARKS, cardTrialKey, emailTrialKey } from "@/lib/pro-trial";
 import { claimTrialKeys } from "@/lib/trial-uses";
 import { isPackSession, packForSession } from "@/lib/spark-packs";
+import { tierForSubscription } from "@/lib/lite";
 
 export const runtime = "nodejs";
 
@@ -205,8 +206,10 @@ export async function POST(req: NextRequest) {
         const invoice = event.data.object;
         const subDetails = invoice.parent?.subscription_details;
         const subscriptionId = idOf(subDetails?.subscription);
+        // Moving up from Lite is billed on a "subscription_update" invoice (lib/plan-switch.ts).
+        const upgraded = invoice.billing_reason === "subscription_update" && subDetails?.metadata?.plan_change === "upgrade" && invoice.amount_paid > 0;
         if (subscriptionId && (invoice.billing_reason === "subscription_create" ||
-            invoice.billing_reason === "subscription_cycle")) {
+            invoice.billing_reason === "subscription_cycle" || upgraded)) {
           // A delayed invoice event must not reactivate a subscription that
           // has since become unpaid or been cancelled, or refill a later cycle.
           const current = await getStripe().subscriptions.retrieve(subscriptionId);
@@ -236,7 +239,7 @@ export async function POST(req: NextRequest) {
           }
           await grantTier(
             { userId: subDetails?.metadata?.user_id, customerId: idOf(invoice.customer) },
-            "pro",
+            trialStart ? "pro" : tierForSubscription(current),
             invoice.id,
             "invoice_grant",
             { stripe_customer_id: idOf(invoice.customer), stripe_subscription_id: subscriptionId },

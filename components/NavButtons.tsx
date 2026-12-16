@@ -1,5 +1,6 @@
 "use client";
 
+import { liteEnabled } from "@/lib/lite";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -39,7 +40,7 @@ export default function NavButtons() {
         href="/login"
         className="px-4 py-2 rounded-lg bg-accent text-background text-sm font-bold font-syne hover:bg-accent-dim transition-colors shadow-accent-glow-sm"
       >
-        Get started free
+        {liteEnabled() ? "Get started" : "Get started free"}
       </Link>
     </div>
   );

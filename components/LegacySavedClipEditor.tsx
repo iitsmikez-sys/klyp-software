@@ -1087,7 +1087,7 @@ export default function LegacySavedClipEditor({
         {saveError && <p role="alert" className="mt-2 text-red-400">{saveError}</p>}
         <button type="button" disabled={savingClip || exporting} onClick={onKeepClip} className="mt-2 rounded border border-accent/40 px-3 py-2 font-semibold text-accent disabled:opacity-50">{savingClip ? "Saving…" : "Keep clip to add media"}</button>
       </div>}
-      {!isPro && <p className="text-xs text-foreground-muted">Free exports include an animated Klyp watermark. Original-format preview sizing is approximate.</p>}
+      {tier === "free" && <p className="text-xs text-foreground-muted">Free exports include an animated Klyp watermark. Original-format preview sizing is approximate.</p>}
       {/* Hook options */}
       <div>
         <p className={`${workspace ? "text-sm font-semibold text-white" : "text-[10px] font-bold font-syne uppercase tracking-wider text-foreground-muted"} mb-2`}>

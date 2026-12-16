@@ -13,7 +13,7 @@ test("the dashboard line says only what the app's rules say, shows no price and 
 
 test("it shows under the saved clips only for a free account whose plan has loaded, and only when there are clips", () => {
   const saved = read("components/SavedClips.tsx");
-  assert.ok(saved.includes('{!loading && clips.length > 0 && balance !== null && tier !== "pro" && <DashboardUpsell />}'));
+  assert.ok(saved.includes('{!loading && clips.length > 0 && balance !== null && tier === "free" && !liteEnabled() && <DashboardUpsell />}'));
   assert.ok(saved.includes("const { balance, tier } = useSparks();"));
   assert.ok(saved.indexOf("<DashboardUpsell />") > saved.indexOf("clips.map(clip => <CompactClipCard"), "under the clips");
 });

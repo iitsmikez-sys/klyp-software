@@ -4,9 +4,9 @@
  */
 export const RAW_PRO_TITLE = "Raw clips are for Pro";
 export const RAW_PRO_BODY =
-  "Raw gives you the clean cut with no watermark, so you can edit it in CapCut or Premiere. Free clips come with the Klyp watermark.";
+  "Raw gives you the clean cut with no captions and no Klyp watermark, so you can edit it in CapCut or Premiere.";
 /** What the server answers a Free account that asks for a raw download (403). */
-export const RAW_PRO_MESSAGE = "Raw downloads are a Pro feature. Free clips come with the Klyp watermark. Upgrade to Pro for clean raw clips.";
+export const RAW_PRO_MESSAGE = "Raw downloads are a Pro feature. Upgrade to Pro for clean raw clips.";
 
 /** The cheap way in this person is offered right now (from GET /api/stripe/checkout), or none. */
 export type RawOffer =

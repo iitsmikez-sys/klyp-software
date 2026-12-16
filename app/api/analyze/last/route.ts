@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const token = bearerToken(req);
   const profile = token ? await getProfileFromToken(token) : null;
   if (!profile) return withCors(NextResponse.json({ error: "Sign in to see your last analysis." }, { status: 401 }));
-  const isPro = planOf(profile) === "pro";
+  const isPro = planOf(profile) !== "free";
   const { data, error } = await createAdminClient().from("analysis_jobs")
     .select("id,source_key,request_payload,result,updated_at")
     .eq("user_id", profile.id).eq("status", "completed").not("result", "is", null)

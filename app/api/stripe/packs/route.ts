@@ -8,6 +8,7 @@ import { getStripe } from "@/lib/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/profile";
 import { packById } from "@/lib/spark-packs";
+import { liteEnabled } from "@/lib/lite";
 
 export const runtime = "nodejs";
 
@@ -22,6 +23,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const profile = await getProfile().catch(() => null);
+    if (liteEnabled() && (!profile || profile.tier === "free")) return NextResponse.json({ error: "Pick a plan first: Spark packs add to Lite or Pro." }, { status: 402 });
     const origin = req.nextUrl.origin;
     const session = await getStripe().checkout.sessions.create({
       mode: "payment",

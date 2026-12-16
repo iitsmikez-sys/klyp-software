@@ -53,6 +53,7 @@ function routeHarness({ signedIn = true, customer = null } = {}) {
     "@/lib/supabase/server": { createClient: async () => ({ auth: { getUser: async () => ({ data: { user: signedIn ? { id: "user-1", email: "a@b.test" } : null } }) } }) },
     "@/lib/profile": { getProfile: async () => ({ stripe_customer_id: customer }) },
     "@/lib/spark-packs": { packById },
+    "@/lib/lite": { liteEnabled: () => false },
   };
   const exports = {};
   vm.runInNewContext(routeCode, { exports, require: (n) => modules[n], Response, Error, console, Date });

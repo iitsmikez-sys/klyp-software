@@ -46,11 +46,12 @@ async function database() {
     },
     from(table) {
       assert.equal(table, "profiles");
-      const f = { eq: [], notNull: [], lt: [], limit: null, update: null };
+      const f = { eq: [], neq: [], notNull: [], lt: [], limit: null, update: null };
       const q = {
         update(changes) { f.update = changes; return q; },
         select() { return q; },
         eq(c, v) { f.eq.push([c, v]); return q; },
+        neq(c, v) { f.neq.push([c, v]); return q; },
         not(c, op, v) { assert.equal(op, "is"); assert.equal(v, null); f.notNull.push(c); return q; },
         lt(c, v) { f.lt.push([c, v]); return q; },
         limit(n) { f.limit = n; return q; },
@@ -59,6 +60,7 @@ async function database() {
             const where = [...f.eq.map(([c], i) => `"${c}" = $${i + 1}`)];
             const vals = f.eq.map(([, v]) => v);
             f.notNull.forEach((c) => where.push(`"${c}" is not null`));
+            f.neq.forEach(([c, v]) => { vals.push(v); where.push(`"${c}" <> $${vals.length}`); });
             f.lt.forEach(([c, v]) => { vals.push(v); where.push(`"${c}" < $${vals.length}`); });
             const w = where.length ? `where ${where.join(" and ")}` : "";
             if (f.update) {

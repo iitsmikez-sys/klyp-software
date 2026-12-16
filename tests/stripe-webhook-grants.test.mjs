@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as sparkPacks from '../lib/spark-packs.ts';
+import * as lite from '../lib/lite.ts';
 
 const source = readFileSync(new URL('../app/api/stripe/webhook/route.ts', import.meta.url), 'utf8');
 const code = ts.transpileModule(source, {compilerOptions: {
@@ -76,6 +77,7 @@ function harness({missingTable = false, failGrantOnce = false, currentSubscripti
     '@/lib/supabase/admin': {createAdminClient: () => admin},
     '@/lib/tier': {SPARKS_ALLOWANCE: {free: 150, pro: 500}},
     '@/lib/spark-packs': sparkPacks,
+    '@/lib/lite': lite,
   };
   const exports = {};
   vm.runInNewContext(code, {exports, require: name => modules[name],

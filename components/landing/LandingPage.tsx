@@ -6,6 +6,7 @@ import PricingSection from "@/components/PricingSection";
 import Hero3D from "@/components/Hero3D";
 import Stars from "@/components/Stars";
 import { SPARKS_ALLOWANCE } from "@/lib/tier";
+import { LITE_PRICE_CENTS, liteEnabled } from "@/lib/lite";
 import AmbientAudio from "@/components/AmbientAudio";
 import NavButtons from "@/components/NavButtons";
 import BlackFridayBanner from "@/components/BlackFridayBanner";
@@ -204,7 +205,9 @@ const steps = [
 ];
 
 /** `beforeAfter` adds the new stream-to-clips band under the hero. It stays off on the live site until it is approved. */
-export default function LandingPage({ beforeAfter = false, firstMonthForAll = false, trial }: { beforeAfter?: boolean; firstMonthForAll?: boolean; trial?: { days: number; priceCents: number } }) {
+export default function LandingPage({ beforeAfter = false, firstMonthForAll: firstMonthAsked = false, trial }: { beforeAfter?: boolean; firstMonthForAll?: boolean; trial?: { days: number; priceCents: number } }) {
+  // The first-month Pro offer belongs to the old ladder; with the new plans that price is Lite.
+  const firstMonthForAll = firstMonthAsked && !liteEnabled();
   return (
     <div className="min-h-screen bg-background flex flex-col font-geist">
       <AmbientAudio />
@@ -279,7 +282,7 @@ export default function LandingPage({ beforeAfter = false, firstMonthForAll = fa
                 href="/login"
                 className="px-7 py-3.5 rounded-xl bg-accent text-background text-base font-bold hover:bg-accent-dim transition-colors shadow-accent-glow"
               >
-                Start clipping for free
+                {liteEnabled() ? "Start clipping" : "Start clipping for free"}
               </Link>
               <a
                 href="#how-it-works"
@@ -292,7 +295,7 @@ export default function LandingPage({ beforeAfter = false, firstMonthForAll = fa
 
           <FadeIn delay={0.28}>
             <p className="mt-4 text-sm text-foreground-muted">
-              No credit card required. Free plan includes {SPARKS_ALLOWANCE.free} Sparks every 30 days.
+              {liteEnabled() ? `Plans start at \$${LITE_PRICE_CENTS / 100} a month. Cancel anytime.` : `No credit card required. Free plan includes ${SPARKS_ALLOWANCE.free} Sparks every 30 days.`}
             </p>
           </FadeIn>
           <FadeIn delay={0.34}>
@@ -460,17 +463,17 @@ export default function LandingPage({ beforeAfter = false, firstMonthForAll = fa
             <span className="text-accent">clips you can post</span> today
           </h2>
           <p className="text-foreground-muted text-lg mb-10 max-w-xl mx-auto leading-relaxed">
-            Paste your first VOD and see what Klyp pulls out of it. The free plan
-            includes {SPARKS_ALLOWANCE.free} Sparks every 30 days — no credit card needed.
+            Paste your first VOD and see what Klyp pulls out of it.{" "}
+            {liteEnabled() ? "" : `The free plan includes ${SPARKS_ALLOWANCE.free} Sparks every 30 days — no credit card needed.`}
           </p>
           <Link
             href="/login"
             className="inline-block px-8 py-4 rounded-2xl bg-accent text-background text-base font-bold hover:bg-accent-dim transition-colors shadow-accent-glow"
           >
-            Get started for free →
+            {liteEnabled() ? "Get started →" : "Get started for free →"}
           </Link>
           <p className="mt-4 text-sm text-foreground-muted">
-            Free forever · No credit card · Cancel anytime
+            {liteEnabled() ? `Plans from \$${LITE_PRICE_CENTS / 100} a month · Cancel anytime` : "Free forever · No credit card · Cancel anytime"}
           </p>
         </FadeIn>
       </section>

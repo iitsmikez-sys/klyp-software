@@ -10,6 +10,7 @@
  * Needs migration 047; until it is applied the job logs a note and does nothing.
  */
 import { createAdminClient } from "@/lib/supabase/admin";
+import { liteEnabled } from "./lite.ts";
 import { RETURN_AFTER_MS, RETURN_UNTIL_MS, type AnalysisRow, type ReturnProfile } from "@/lib/return-email-rules";
 import { runReturnEmails, type BestClip, type ReturnCandidate, type ReturnDeps } from "@/lib/return-email-run";
 
@@ -100,7 +101,8 @@ function realDeps(): ReturnDeps {
 let started = false;
 
 export function startReturnEmailWorker(): void {
-  if (started) return;
+  // These emails are about free Sparks, which the new plans do not have.
+  if (started || liteEnabled()) return;
   const mode = process.env.RETURN_EMAILS;
   if (mode !== "on" && mode !== "dry") return;
   const secret = process.env.ACTIVATION_EMAIL_SECRET;

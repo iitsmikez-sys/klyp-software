@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { liteEnabled } from "@/lib/lite";
 import { motion, AnimatePresence } from "framer-motion";
 import { YOUTUBE_ENABLED } from "@/lib/youtube-switch";
 
@@ -19,7 +20,7 @@ const faqs = [
   },
   {
     q: "What video quality are the exported clips?",
-    a: "Exports support 9:16 vertical and Original on Free, with 1:1 and 16:9 also available on Pro. Resolution depends on the source video and selected format.",
+    a: `Exports support 9:16 vertical and Original on ${liteEnabled() ? "Lite" : "Free"}, with 1:1 and 16:9 also available on Pro. Resolution depends on the source video and selected format.`,
   },
   {
     q: "Does it work with pre-recorded VODs?",

@@ -180,7 +180,7 @@ export default function ClipPreview({
       const t = video.currentTime;
       drawCaptions(ctx, t, wordCues.current, cues.current, styleRef.current, canvas.width, canvas.height);
       if (hook) drawHookPreview(ctx, t, hook, hookStyle, canvas.width, canvas.height);
-      if (!isPro) drawWatermarkPreview(ctx, t, canvas.width, canvas.height);
+      if (tier === "free") drawWatermarkPreview(ctx, t, canvas.width, canvas.height);
 
       rafRef.current = requestAnimationFrame(draw);
     };
@@ -359,7 +359,7 @@ export default function ClipPreview({
           </div>
 
           {/* Free tier watermark notice */}
-          {!isPro && (
+          {tier === "free" && (
             <div className="flex items-start gap-2 px-3 py-2.5 rounded-lg bg-surface-2 border border-border">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#00E5A0" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="flex-shrink-0 mt-0.5">
                 <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
@@ -384,7 +384,7 @@ export default function ClipPreview({
           <button
             onClick={() => onExport(style)}
             disabled={exporting}
-            title={!isPro ? "Upgrade to Pro to remove the Klyp watermark" : undefined}
+            title={tier === "free" ? "Upgrade to Pro to remove the Klyp watermark" : undefined}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-bold font-syne transition-colors disabled:opacity-50
               bg-accent text-background hover:bg-accent-dim shadow-accent-glow-sm disabled:shadow-none"
           >
