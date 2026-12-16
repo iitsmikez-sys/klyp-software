@@ -63,7 +63,7 @@ test('published Twitch VOD runs analysis, saves clips, charges once, and notifie
   assert.match(notifications[0]?.message ?? '',/1 clip ready/);
 });
 
-test('automatic clipping saves top picks only: near-miss extras are left for the dashboard results page', async () => {
+test('automatic clipping saves the top picks and the best near-misses, and charges for the top picks only', async () => {
   const job = {id:'job-1',user_id:'user-1',stream_id:'stream-1',video_id:'123',url:'https://www.twitch.tv/videos/123',duration_seconds:3600,attempts:1};
   const clips = [{title:'Funny moment',type:'FUNNY',viral_score:81,caption:'A caption',reason:'A reason',start_seconds:10,end_seconds:35,hooks:['A HOOK'],words:[]},{title:'Decent extra',type:'FUNNY',viral_score:60,caption:'c',reason:'r',start_seconds:400,end_seconds:430,hooks:['H'],words:[]}];
   let claimed = false;
@@ -112,8 +112,9 @@ test('automatic clipping saves top picks only: near-miss extras are left for the
   assert.equal(pipelineCalls,1);
   assert.equal(completion?.p_job_id,job.id);
   assert.equal(completion?.p_cost,40);
-  assert.equal(completion?.p_clips?.length,1);
-  assert.match(notifications[0]?.message ?? '',/1 clip ready/);
+  assert.equal(completion?.p_clips?.length,2);
+  assert.deepEqual(Array.from(completion?.p_clips ?? [], c=>c.viral_score),[81,60]);
+  assert.match(notifications[0]?.message ?? '',/2 clips ready/);
 });
 
 test('insufficient Sparks stops automatic clipping before any provider call', async () => {

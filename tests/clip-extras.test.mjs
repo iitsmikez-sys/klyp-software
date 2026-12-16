@@ -189,3 +189,19 @@ test("findClips: the near-miss instruction is in the prompt, and the main list's
   assert.match(system, /if nothing scored at least 25/);
   assert.match(system, /QUALITY FLOOR: include a clip ONLY if its viral_score is 65 or higher/);
 });
+
+test("automatic clipping: a 2 hour VOD with three top picks is topped up with the best near-misses, not left at three", () => {
+  const clips = [70, 69, 65, 62, 60, 58, 55, 50, 44, 30].map((viral_score, i) => ({ viral_score, start_seconds: i * 600 }));
+  const saved = clipExtras.autoClipSaves(clips, 7200);
+  assert.deepEqual(Array.from(saved, (c) => c.viral_score), [70, 69, 65, 62, 60, 58]);
+});
+
+test("automatic clipping: never fewer than 5 targeted, never more than 12, nothing under 45, every top pick kept", () => {
+  assert.equal(clipExtras.autoClipSaves([{ viral_score: 80 }, { viral_score: 50 }, { viral_score: 40 }], 600).length, 2);
+  const many = Array.from({ length: 20 }, (_, i) => ({ viral_score: 90 - i }));
+  assert.equal(clipExtras.autoClipSaves(many, 36000).length, 20, "every top pick stays even past the 12 target");
+  const near = Array.from({ length: 30 }, () => ({ viral_score: 55 }));
+  assert.equal(clipExtras.autoClipSaves(near, 36000).length, 12);
+  assert.equal(clipExtras.autoClipSaves(near, 600).length, 5);
+  assert.deepEqual(clipExtras.autoClipSaves([{ viral_score: 30 }], 3600), []);
+});

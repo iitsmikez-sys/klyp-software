@@ -142,3 +142,23 @@ export function mergeChunkClips<T extends Scored>(perChunk: T[][], total: number
   }
   return kept;
 }
+
+/** The lowest score automatic clipping will save as a near-miss: weaker moments are never put in someone's saved clips. */
+export const AUTO_SAVE_MIN_SCORE = 45;
+
+/**
+ * What automatic clipping saves from a finished run: every top pick, then the best near-misses (the finder's "extras") until the
+ * video has about one clip per 20 minutes (never fewer than 5, never more than 12). A long VOD with only three moments over the
+ * bar used to come back with three clips; now it comes back with a fuller set, each one showing its own score. Only top picks are
+ * charged for (see analysisCharge), so the near-misses add no cost.
+ */
+export function autoClipSaves<T extends { viral_score: number }>(clips: T[], durationSeconds: number): T[] {
+  const topPicks = clips.filter(isTopPick);
+  const target = Math.min(12, Math.max(5, Math.ceil(durationSeconds / 1200)));
+  const room = Math.max(0, target - topPicks.length);
+  const nearMisses = clips
+    .filter((c) => !isTopPick(c) && Number.isFinite(c.viral_score) && c.viral_score >= AUTO_SAVE_MIN_SCORE)
+    .sort((a, b) => b.viral_score - a.viral_score)
+    .slice(0, room);
+  return [...topPicks, ...nearMisses];
+}

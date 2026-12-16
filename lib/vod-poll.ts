@@ -26,7 +26,7 @@ import { preferencesForUser } from "@/lib/creator-feedback-data";
 import { processClipArchiveJobs } from "@/lib/clip-archive-worker";
 import { processR2Maintenance } from "@/lib/r2-maintenance";
 import { runQueued } from "@/lib/job-queue";
-import { isTopPick } from "@/lib/clip-extras";
+import { autoClipSaves, isTopPick } from "@/lib/clip-extras";
 import { sendClipsReady, type ClipsReadyDeps } from "@/lib/clips-ready-email";
 import { estimateSparks, analysisCharge, CLIP_COUNT_COST, DEFAULT_CLIP_COUNT } from "@/lib/sparks";
 import type { Profile } from "@/lib/tier";
@@ -188,9 +188,10 @@ async function processJob(admin: Admin, job: VodJob): Promise<void> {
             client: admin, durationHint: job.duration_seconds })
         : runAnalysisPipeline(options));
 
-    // Automatic clipping saves top picks only; near-miss extras are for the dashboard results page.
-    const topPicks = result.clips.filter(isTopPick);
-    const sparksSpent = analysisCharge(result.durationSeconds, topPicks.length);
+    // Automatic clipping saves every top pick plus the best near-misses, so a long VOD is not left with three clips.
+    // Only top picks are charged for.
+    const topPicks = autoClipSaves(result.clips, result.durationSeconds);
+    const sparksSpent = analysisCharge(result.durationSeconds, result.clips.filter(isTopPick).length);
     const rows = topPicks.map((clip) => ({
         title: clip.title,
         clip_type: clip.type,
